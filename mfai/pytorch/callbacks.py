@@ -36,6 +36,10 @@ class MLFlowSystemMonitorCallback(L.Callback):
 
     @override
     def on_fit_start(self, trainer: L.Trainer, pl_module: L.LightningModule) -> None:
+        # fast_dev_run replaces the logger with a dummy one: there is no run to log to.
+        if getattr(trainer, "fast_dev_run", False):
+            return
+
         if not isinstance(trainer.logger, MLFlowLogger):
             raise MisconfigurationException(
                 "MLFlowSystemMonitorCallback requires MLFlowLogger"
@@ -52,7 +56,8 @@ class MLFlowSystemMonitorCallback(L.Callback):
 
     @override
     def on_fit_end(self, trainer: L.Trainer, pl_module: L.LightningModule) -> None:
-        self.system_monitor.finish()
+        if self.system_monitor is not None:
+            self.system_monitor.finish()
 
 
 class MLFlowSaveConfigCallback(SaveConfigCallback):
